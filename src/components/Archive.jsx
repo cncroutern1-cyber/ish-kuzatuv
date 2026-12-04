@@ -197,8 +197,11 @@ export default function Archive({ data, isAdmin, username }) {
 
       {form && (
         <JobForm
-          key={form.job.id}
+          key={form.job ? form.job.id : "copy-" + form.copy.id}
           job={form.job}
+          copyFrom={form.copy}
+          jobs={jobs}
+          onCopy={(j) => setForm({ job: null, copy: j })}
           readOnly={form.readOnly}
           isAdmin={isAdmin}
           username={username}

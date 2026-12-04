@@ -14,11 +14,60 @@ export const jobTitles = (jobs) =>
     .map((j) => (j.title || "").trim())
     .filter(Boolean);
 
-export default function JobForm({ job, isAdmin, username, customers, titles = [], materialPrices = {}, materialNames = [], onSaveMaterialPrice, onAddMaterial, onSave, onDelete, onClose, readOnly = false }) {
+const blankForm = () => ({
+  title: "", customer: "", phone: "", parts: 1, area: "", material: "", thick: "", color: "", dims: "",
+  priceMode: "m2", rate: "", lists: "", price: "", matOurs: false, matPrice: "", matRate: "",
+  advance: "", due: "", stage: 0, note: "", fileName: "", filePath: "", img: null,
+});
+const addDays = (n) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
+const DUE_QUICK = [
+  [1, "Ertaga"],
+  [3, "3 kun"],
+  [7, "1 hafta"],
+  [14, "2 hafta"],
+];
+
+export default function JobForm({ job, copyFrom = null, jobs = [], onCopy, isAdmin, username, customers, titles = [], materialPrices = {}, materialNames = [], onSaveMaterialPrice, onAddMaterial, onSave, onDelete, onClose, readOnly = false }) {
   const t = useT();
   // Older jobs may have only a typed-in price: they open in "manual" mode so the price is never lost.
   const legacy = !!job && (job.price || 0) > 0 && !(job.rate > 0);
-  const [f, setF] = useState({
+  // New jobs start from the newest job that had a price, so the usual m² price is already filled in.
+  const lastPriced = !job && !copyFrom ? [...jobs].filter((j) => j.rate > 0).sort((a, b) => (b.pos || 0) - (a.pos || 0))[0] : null;
+  const [f, setF] = useState(() => {
+    if (copyFrom) {
+      const c = copyFrom;
+      return {
+        ...blankForm(),
+        title: c.title || "",
+        customer: c.customer || "",
+        phone: customers[c.customer] ? customers[c.customer].phone || "" : "",
+        parts: c.parts || 1,
+        area: c.area || "",
+        material: c.material || "",
+        thick: c.thick || "",
+        color: c.color || "",
+        dims: c.dims || "",
+        priceMode: c.priceMode === "list" ? "list" : "m2",
+        rate: c.rate || "",
+        lists: c.lists || "",
+        matOurs: !!c.matOurs,
+        matPrice: c.matPrice || "",
+        note: c.note || "",
+      };
+    }
+    if (!job) {
+      const b = blankForm();
+      if (lastPriced) {
+        b.priceMode = lastPriced.priceMode === "list" ? "list" : "m2";
+        b.rate = lastPriced.rate;
+      }
+      return b;
+    }
+    return {
     title: job?.title || "",
     customer: job?.customer || "",
     phone: job && customers[job.customer] ? customers[job.customer].phone || "" : "",
@@ -42,6 +91,7 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
     fileName: job?.fileName || "",
     filePath: job?.filePath || "",
     img: job?.img || null,
+    };
   });
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   const names = Object.keys(customers);
@@ -54,7 +104,7 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
       return "mm";
     }
   });
-  const [areaManual, setAreaManual] = useState(!!(job && job.area > 0));
+  const [areaManual, setAreaManual] = useState(!!((job || copyFrom) && (job || copyFrom).area > 0 && !(job || copyFrom).dims));
   const UNIT = { mm: 1e-3, sm: 1e-2, m: 1 };
   const dimNums = (f.dims.match(/\d+(?:[.,]\d+)?/g) || []).map((x) => parseFloat(x.replace(",", ".")));
   const oneArea = dimNums.length >= 2 ? dimNums[0] * dimNums[1] * UNIT[unit] * UNIT[unit] : 0;
@@ -84,6 +134,34 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
   const advN = parseFloat(f.advance) || 0;
   const rest = priceN - advN;
   const setMode = (m) => setF((s) => ({ ...s, priceMode: m }));
+
+  // The customer's newest earlier job: one click copies its material, colour and pricing.
+  const custLast = !job
+    ? [...jobs]
+        .filter((j) => (j.customer || "").trim().toLowerCase() === f.customer.trim().toLowerCase() && f.customer.trim())
+        .sort((a, b) => (b.pos || 0) - (a.pos || 0))[0]
+    : null;
+  const [filledFrom, setFilledFrom] = useState("");
+  function fillFromLast() {
+    const c = custLast;
+    setF((s) => ({
+      ...s,
+      material: c.material || s.material,
+      thick: c.thick || s.thick,
+      color: c.color || s.color,
+      priceMode: isAdmin && c.rate > 0 ? (c.priceMode === "list" ? "list" : "m2") : s.priceMode,
+      rate: isAdmin && c.rate > 0 ? c.rate : s.rate,
+      matOurs: isAdmin ? !!c.matOurs : s.matOurs,
+    }));
+    setFilledFrom(c.id);
+  }
+  // Thickness buttons: the sizes used most often (plus the usual ones while history is short).
+  const thickQuick = (() => {
+    const cnt = {};
+    jobs.forEach((j) => j.thick && (cnt[j.thick] = (cnt[j.thick] || 0) + 1));
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+    return [...new Set([...top, "16", "18", "22"])].slice(0, 5).sort((a, b) => a - b);
+  })();
 
   function pickCustomer(v) {
     const c = customers[v.trim()];
@@ -165,8 +243,26 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
     if (pdf === true) downloadJobPdf(j, { t, isAdmin, phone: f.phone.trim() });
   }
 
+  // Ctrl+V with a picture copied (e.g. an ArtCAM screenshot) attaches it as the job image.
+  async function onPaste(e) {
+    if (readOnly) return;
+    const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+    if (!item) return;
+    e.preventDefault();
+    const img = await resizeImg(item.getAsFile());
+    setF((s) => ({ ...s, img }));
+  }
+  const onKey = (e) => {
+    if (!readOnly && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      submit();
+    }
+  };
+
   return (
-    <Modal title={readOnly ? t("Ish tafsilotlari") : job ? t("Ishni tahrirlash") : t("Yangi ish")} onClose={onClose}>
+    <Modal title={readOnly ? t("Ish tafsilotlari") : job ? t("Ishni tahrirlash") : copyFrom ? t("Yangi ish (nusxa)") : t("Yangi ish")} onClose={onClose}>
+      <div onPaste={onPaste} onKeyDown={onKey}>
+      {copyFrom && <div className="copynote">{t("«{0}» dan nusxa. Muddat, avans va fayllar ko'chirilmadi.", copyFrom.title)}</div>}
       <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <div className="f">
         <label htmlFor="fTitle">{t("Ish nomi")}</label>
@@ -189,17 +285,37 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
           <input id="fPhone" type="tel" value={f.phone} onChange={set("phone")} placeholder="+998 90 123 45 67" />
         </div>
       </div>
+      {custLast && !readOnly && (
+        <div className={"lastfill" + (filledFrom === custLast.id ? " done" : "")}>
+          {filledFrom === custLast.id ? (
+            <>✓ {t("«{0}» ishidan to'ldirildi", custLast.title)}</>
+          ) : (
+            <>
+              <span>
+                {t("Oxirgi ishi")}: <b>{custLast.title}</b>
+                {[custLast.material, custLast.thick && custLast.thick + " mm", custLast.color].filter(Boolean).length > 0 &&
+                  " · " + [custLast.material, custLast.thick && custLast.thick + " mm", t(custLast.color || "")].filter(Boolean).join(" · ")}
+              </span>
+              <button type="button" className="btn small" onClick={fillFromLast}>
+                ↺ {t("Shundan to'ldirish")}
+              </button>
+            </>
+          )}
+        </div>
+      )}
 
       <h4 className="fsec">{t("Material")}</h4>
       <div className="two">
         <div className="f">
           <label htmlFor="fMat">{t("Material turi")}</label>
-          <input id="fMat" type="text" list="matList" value={f.material} onChange={set("material")} placeholder={t("Tanlang yoki o'zingiz yozing")} autoComplete="off" />
-          <datalist id="matList">
+          <input id="fMat" type="text" value={f.material} onChange={set("material")} placeholder={t("Yozing yoki pastdan tanlang")} autoComplete="off" />
+          <div className="qchips">
             {materialNames.map((m) => (
-              <option key={m} value={m} />
+              <button type="button" key={m} className={"qc" + (f.material.trim().toLowerCase() === m.toLowerCase() ? " on" : "")} onClick={() => setF((s) => ({ ...s, material: s.material.trim().toLowerCase() === m.toLowerCase() ? "" : m }))}>
+                {m}
+              </button>
             ))}
-          </datalist>
+          </div>
           {newMat && onAddMaterial && !readOnly && (
             <button
               type="button"
@@ -220,6 +336,13 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
         <div className="f">
           <label htmlFor="fThick">{t("Qalinligi (mm)")}</label>
           <input id="fThick" type="number" min="0" value={f.thick} onChange={set("thick")} placeholder="18" />
+          <div className="qchips">
+            {thickQuick.map((v) => (
+              <button type="button" key={v} className={"qc" + (String(f.thick) === v ? " on" : "")} onClick={() => setF((s) => ({ ...s, thick: String(s.thick) === v ? "" : v }))}>
+                {v}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
         <div className="f">
@@ -304,6 +427,7 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
                 <div className="f">
                   <label htmlFor="fRate">{t("1 m² narxi (so'm)")}</label>
                   <input id="fRate" type="number" min="0" value={f.rate} onChange={set("rate")} placeholder="0" />
+                  {lastPriced && String(f.rate) === String(lastPriced.rate) && <div className="hint">{t("Oxirgi ishdagi narx")}</div>}
                 </div>
                 <div className="calcbox">
                   {fmtArea(areaN)} m² × {fmt(rateN)} = <b>{fmt(service)}</b>
@@ -338,7 +462,7 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
             {hasMat && (
               <div className="pmat">
                 <label className="chk">
-                  <input type="checkbox" checked={f.matOurs} onChange={(e) => setF((s) => ({ ...s, matOurs: e.target.checked }))} />
+                  <input type="checkbox" checked={f.matOurs} onChange={(e) => { const on = e.target.checked; setF((s) => ({ ...s, matOurs: on, matRate: on && !s.matRate && listRate ? String(listRate) : s.matRate })); }} />
                   {t("Material bizdan beriladi")}
                 </label>
                 {f.matOurs && (
@@ -413,6 +537,13 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
         <div className="f">
           <label htmlFor="fDue">{t("Topshirish muddati")}</label>
           <input id="fDue" type="date" value={f.due} onChange={set("due")} />
+          <div className="qchips">
+            {DUE_QUICK.map(([n, lbl]) => (
+              <button type="button" key={n} className={"qc" + (f.due === addDays(n) ? " on" : "")} onClick={() => setF((s) => ({ ...s, due: s.due === addDays(n) ? "" : addDays(n) }))}>
+                {t(lbl)}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="f">
           <label htmlFor="fStage">{t("Bosqich")}</label>
@@ -452,6 +583,7 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
           <label className="btn small" htmlFor="fImg" style={{ cursor: "pointer" }}>
             {t("Rasm / chizma")}
           </label>
+          {!f.img && !readOnly && <span className="meta">{t("yoki Ctrl+V bilan rasm qo'ying")}</span>}
           <input id="fImg" type="file" accept="image/*" onChange={pickImg} style={{ display: "none" }} />
           {f.img && (
             <button type="button" className="btn small danger" onClick={() => setF((s) => ({ ...s, img: null }))}>
@@ -461,11 +593,17 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
         </div>
       </div>
       </fieldset>
+      </div>
 
       <div className="mbtns">
         {!readOnly && job && isAdmin && (
           <button className="btn danger" onClick={() => onDelete(job)}>
             {t("O'chirish")}
+          </button>
+        )}
+        {job && onCopy && (
+          <button className="btn" onClick={() => onCopy(job)} title={t("Shu ma'lumotlar bilan yangi ish ochish")}>
+            ⧉ {t("Nusxa olish")}
           </button>
         )}
         <span className="sp" />
@@ -478,7 +616,7 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
           </button>
         )}
         {!readOnly && (
-          <button className="btn primary" onClick={() => submit()}>
+          <button className="btn primary" onClick={() => submit()} title="Ctrl+Enter">
             {t("Saqlash")}
           </button>
         )}

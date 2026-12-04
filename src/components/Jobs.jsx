@@ -143,8 +143,11 @@ export default function Jobs({ data, isAdmin, username }) {
 
       {form && (
         <JobForm
-          key={form.job ? form.job.id : "new"}
+          key={form.job ? form.job.id : form.copy ? "copy-" + form.copy.id : "new"}
           job={form.job}
+          copyFrom={form.copy}
+          jobs={jobs}
+          onCopy={(j) => setForm({ job: null, copy: j })}
           isAdmin={isAdmin}
           username={username}
           customers={customers}
