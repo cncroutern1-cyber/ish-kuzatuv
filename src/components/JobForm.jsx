@@ -253,9 +253,27 @@ export default function JobForm({ job, copyFrom = null, jobs = [], onCopy, isAdm
     setF((s) => ({ ...s, img }));
   }
   const onKey = (e) => {
-    if (!readOnly && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    if (readOnly || e.key !== "Enter" || e.isComposing) return;
+    if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
       submit();
+      return;
+    }
+    // Enter moves to the next field (a suggestion list handles its own Enter first; Izoh keeps new lines).
+    const el = e.target;
+    if (e.defaultPrevented || e.shiftKey || !/^(INPUT|SELECT)$/.test(el.tagName) || el.type === "checkbox" || el.type === "file") return;
+    e.preventDefault();
+    const fields = [...e.currentTarget.querySelectorAll("input, select, textarea")].filter(
+      (x) => !x.disabled && x.type !== "hidden" && x.type !== "file" && x.type !== "checkbox" && !x.hasAttribute("data-noenter") && x.offsetParent !== null
+    );
+    const next = fields[fields.indexOf(el) + 1];
+    if (next) {
+      next.focus();
+      try {
+        if (next.tagName === "INPUT" && next.type !== "date") next.select();
+      } catch (x) {}
+    } else {
+      document.querySelector(".mbtns .btn.primary")?.focus(); // last field: Enter once more saves
     }
   };
 
@@ -376,6 +394,7 @@ export default function JobForm({ job, copyFrom = null, jobs = [], onCopy, isAdm
           <input id="fDims" type="text" value={f.dims} onChange={set("dims")} placeholder={t("Masalan: 2100×600")} />
           <select
             aria-label={t("O'lcham birligi")}
+            data-noenter=""
             value={unit}
             onChange={(e) => {
               setUnit(e.target.value);

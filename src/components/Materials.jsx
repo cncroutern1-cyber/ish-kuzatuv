@@ -64,7 +64,7 @@ export default function Materials({ data }) {
       <form className="madd" onSubmit={add}>
         <div className="f">
           <label htmlFor="mName">{t("Yangi material")}</label>
-          <input id="mName" type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t("Masalan: Akril")} autoComplete="off" />
+          <input id="mName" type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); document.getElementById("mPrice").focus(); } }} placeholder={t("Masalan: Akril")} autoComplete="off" />
         </div>
         <div className="f">
           <label htmlFor="mPrice">{t("Narxi (so'm / m²)")}</label>
