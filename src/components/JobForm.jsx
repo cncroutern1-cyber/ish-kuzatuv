@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Modal from "./Modal.jsx";
+import SuggestInput from "./SuggestInput.jsx";
 import { STAGE_NAMES, uid, todayStr, resizeImg, fmt, fmtArea, COLORS } from "../utils.js";
 import { useT } from "../i18n.jsx";
 import { downloadJobPdf } from "../pdf.js";
@@ -7,7 +8,14 @@ import { sb } from "../supabase.js";
 
 const MATERIALS = ["LDSP", "MDF", "Massiv", "Fanera"];
 
-export default function JobForm({ job, isAdmin, username, customers, materialPrices = {}, onSaveMaterialPrice, onSave, onDelete, onClose, readOnly = false }) {
+// Earlier job names for the "Ish nomi" suggestions, newest first.
+export const jobTitles = (jobs) =>
+  [...jobs]
+    .sort((a, b) => (b.created || "").localeCompare(a.created || ""))
+    .map((j) => (j.title || "").trim())
+    .filter(Boolean);
+
+export default function JobForm({ job, isAdmin, username, customers, titles = [], materialPrices = {}, onSaveMaterialPrice, onSave, onDelete, onClose, readOnly = false }) {
   const t = useT();
   // Older jobs may have only a typed-in price: they open in "manual" mode so the price is never lost.
   const legacy = !!job && (job.price || 0) > 0 && !(job.rate > 0);
@@ -75,8 +83,7 @@ export default function JobForm({ job, isAdmin, username, customers, materialPri
   const rest = priceN - advN;
   const setMode = (m) => setF((s) => ({ ...s, priceMode: m }));
 
-  function pickCustomer(e) {
-    const v = e.target.value;
+  function pickCustomer(v) {
     const c = customers[v.trim()];
     setF((s) => ({ ...s, customer: v, phone: c && c.phone && !s.phone ? c.phone : s.phone }));
   }
@@ -161,17 +168,19 @@ export default function JobForm({ job, isAdmin, username, customers, materialPri
       <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <div className="f">
         <label htmlFor="fTitle">{t("Ish nomi")}</label>
-        <input id="fTitle" type="text" value={f.title} onChange={set("title")} placeholder={t("Masalan: Oshxona eshiklari 3D")} autoFocus />
+        <SuggestInput
+          id="fTitle"
+          value={f.title}
+          onChange={(v) => setF((s) => ({ ...s, title: v }))}
+          options={titles}
+          placeholder={t("Masalan: Oshxona eshiklari 3D")}
+          autoFocus
+        />
       </div>
       <div className="two">
         <div className="f">
           <label htmlFor="fCust">{t("Mijoz")}</label>
-          <input id="fCust" type="text" list="custNames" value={f.customer} onChange={pickCustomer} placeholder="Sherzod aka" />
-          <datalist id="custNames">
-            {names.map((n) => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
+          <SuggestInput id="fCust" value={f.customer} onChange={pickCustomer} options={names} placeholder="Sherzod aka" />
         </div>
         <div className="f">
           <label htmlFor="fPhone">{t("Telefon")}</label>

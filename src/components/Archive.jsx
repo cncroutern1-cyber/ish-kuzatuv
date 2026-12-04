@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Page from "./Page.jsx";
-import JobForm from "./JobForm.jsx";
+import JobForm, { jobTitles } from "./JobForm.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import Icon from "./Icons.jsx";
 import { fmt, fmtArea, debtOf, canEdit, daysTaken } from "../utils.js";
@@ -203,6 +203,7 @@ export default function Archive({ data, isAdmin, username }) {
           isAdmin={isAdmin}
           username={username}
           customers={customers}
+          titles={jobTitles(jobs)}
           onSave={onSave}
           onDelete={ask}
           onClose={() => setForm(null)}

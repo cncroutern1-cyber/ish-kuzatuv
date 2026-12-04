@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { STAGES, fmt, debtOf, todayStr, canEdit } from "../utils.js";
 import Card from "./Card.jsx";
-import JobForm from "./JobForm.jsx";
+import JobForm, { jobTitles } from "./JobForm.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import { useT } from "../i18n.jsx";
 
@@ -148,6 +148,7 @@ export default function Jobs({ data, isAdmin, username }) {
           isAdmin={isAdmin}
           username={username}
           customers={customers}
+          titles={jobTitles(jobs)}
           materialPrices={materialPrices}
           onSaveMaterialPrice={saveMaterialPrice}
           onSave={onSave}
