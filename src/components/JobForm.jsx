@@ -140,7 +140,7 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
       material: f.material.trim(),
       thick: String(f.thick || ""),
       dims: f.dims.trim(),
-      color: hasMat ? f.color.trim() : "",
+      color: f.color.trim(),
       fileName: f.fileName,
       filePath: f.filePath,
       due: f.due,
@@ -204,7 +204,6 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
           <input id="fThick" type="number" min="0" value={f.thick} onChange={set("thick")} placeholder="18" />
         </div>
       </div>
-      {hasMat && (
         <div className="f">
           <label htmlFor="fColor">{t("Rangi")}</label>
           <div className="swatches">
@@ -217,7 +216,6 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
           </div>
           <input id="fColor" type="text" value={f.color} onChange={set("color")} placeholder={t("Yoki rangni o'zingiz yozing")} />
         </div>
-      )}
 
 
       <h4 className="fsec">{t("Detallar")}</h4>
