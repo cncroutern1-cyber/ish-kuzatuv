@@ -149,6 +149,8 @@ export default function Jobs({ data, isAdmin, username }) {
           username={username}
           customers={customers}
           titles={jobTitles(jobs)}
+          materialNames={data.materialNames}
+          onAddMaterial={data.addMaterial}
           materialPrices={materialPrices}
           onSaveMaterialPrice={saveMaterialPrice}
           onSave={onSave}

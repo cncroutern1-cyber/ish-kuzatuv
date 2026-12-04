@@ -387,7 +387,7 @@ header.topbar{flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:18p
 .ubtn{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#f3e7cf;padding:3px 10px 3px 3px;border-radius:999px;font-weight:600;font-size:13px}
 .ubtn:hover,.ubtn.on{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24)}
 .ubtn .face{border:0}
-.uname{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ubtn .uname{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .udrop{position:absolute;right:0;top:calc(100% + 8px);width:240px;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 18px 40px rgba(20,14,6,.28),0 0 0 1px rgba(0,0,0,.06);padding:8px;z-index:50}
 .uhead{display:flex;align-items:center;gap:10px;padding:8px 8px 12px;border-bottom:1px solid var(--line)}
 .uhead b{display:block;font-size:14px}
@@ -403,7 +403,7 @@ header.topbar{flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:18p
 .uitem.danger:hover{background:var(--red-soft)}
 .bottombar{display:none}
 
-@media (max-width:1100px){.sync-txt{display:none}.uname{display:none}.ubtn{padding-right:8px}}
+@media (max-width:1100px){.sync-txt{display:none}.ubtn .uname{display:none}.ubtn{padding-right:8px}}
 @media (max-width:940px){.tab .lbl{display:none}.tab{padding:0 12px}.tab.on .lbl{display:inline}}
 
 /* phones: one slim top row, page tabs in a bottom bar within thumb reach */
@@ -430,3 +430,26 @@ header.topbar{flex:none;display:flex;flex-wrap:nowrap;align-items:center;gap:18p
 .sugg-list li{padding:8px 10px;border-radius:6px;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sugg-list li b{font-weight:700;color:var(--accent)}
 .sugg-list li.on{background:var(--accent-soft)}
+
+/* Materiallar page + "save new material" in the job form */
+.pnote{margin:-6px 0 16px;color:var(--mute);font-size:13.5px;max-width:640px}
+.madd{display:grid;grid-template-columns:1.4fr 1fr auto;gap:10px;align-items:end;max-width:640px;margin-bottom:14px}
+.madd .f{margin:0}
+.mlist{max-width:760px}
+.mrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mname{flex:1 1 200px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.mname b{font-size:15px}
+.mren{flex:1 1 260px;display:flex;gap:6px}
+.mren input{flex:1;min-width:0}
+.mprice{display:flex;align-items:center;gap:6px}
+.mprice input{width:130px}
+.mprice .unit{font-size:12px;color:var(--mute);white-space:nowrap}
+.matsave{display:block;margin-top:6px;font-size:13px;font-weight:600;text-decoration:none;text-align:left}
+.matsave:hover{text-decoration:underline}
+.hint.ok{color:var(--green);font-weight:600}
+@media (max-width:640px){
+  .madd{grid-template-columns:1fr 1fr}
+  .madd .btn{grid-column:1/-1}
+  .mprice{flex:1 1 100%}
+  .mprice input{flex:1;width:auto}
+}

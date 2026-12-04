@@ -204,6 +204,10 @@ export default function Archive({ data, isAdmin, username }) {
           username={username}
           customers={customers}
           titles={jobTitles(jobs)}
+          materialNames={data.materialNames}
+          materialPrices={data.materialPrices}
+          onSaveMaterialPrice={data.saveMaterialPrice}
+          onAddMaterial={data.addMaterial}
           onSave={onSave}
           onDelete={ask}
           onClose={() => setForm(null)}

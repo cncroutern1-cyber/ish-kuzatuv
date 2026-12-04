@@ -8,6 +8,7 @@ import Archive from "./Archive.jsx";
 import Customers from "./Customers.jsx";
 import Report from "./Report.jsx";
 import Users from "./Users.jsx";
+import Materials from "./Materials.jsx";
 import { useT } from "../i18n.jsx";
 import Icon from "./Icons.jsx";
 import LangSwitch from "./LangSwitch.jsx";
@@ -19,6 +20,7 @@ const PAGES = [
   { id: "ishlar", label: "Ishlar", icon: "board" },
   { id: "tugatilgan", label: "Tugatilgan ishlar", short: "Tugatilgan", icon: "done" },
   { id: "mijozlar", label: "Mijozlar", icon: "people" },
+  { id: "materiallar", label: "Materiallar", short: "Material", icon: "layers", admin: true },
   { id: "hisobot", label: "Hisobot", icon: "chart", admin: true },
   { id: "foydalanuvchilar", label: "Foydalanuvchilar", short: "Xodimlar", icon: "shield", admin: true },
 ];
@@ -158,6 +160,7 @@ export default function Tracker({ isAdmin, username }) {
       {page === "ishlar" && <Jobs data={data} isAdmin={isAdmin} username={username} />}
       {page === "tugatilgan" && <Archive data={data} isAdmin={isAdmin} username={username} />}
       {page === "mijozlar" && <Customers jobs={jobs} customers={customers} isAdmin={isAdmin} onPhone={data.savePhone} />}
+      {page === "materiallar" && isAdmin && <Materials data={data} />}
       {page === "hisobot" && isAdmin && (
         <Report jobs={jobs} customers={customers} onRestore={data.restore} onWipe={data.wipe} />
       )}

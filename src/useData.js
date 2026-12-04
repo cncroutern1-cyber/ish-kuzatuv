@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { sb } from "./supabase.js";
 import { toRow, fromRow, sortJobs, uid } from "./utils.js";
 
+export const DEFAULT_MATERIALS = ["LDSP", "MDF", "Massiv", "Fanera"];
+
 // Loads jobs and customers, keeps them in sync across devices (realtime + a slow refresh as backup).
 export function useData() {
   const [jobs, setJobs] = useState([]);
@@ -23,9 +25,13 @@ export function useData() {
 
   const fetchAll = useCallback(async () => {
     const ep = epoch.current;
-    const [a, b] = await Promise.all([
+    const [a, b, m] = await Promise.all([
       sb.from("jobs").select("*").order("pos", { ascending: true }),
       sb.from("customers").select("*"),
+      sb.from("materials").select("*").then(
+        (r) => r,
+        () => ({ error: true })
+      ),
     ]);
     if (writes.current > 0 || ep !== epoch.current) return; // stale snapshot: a change is being saved
     const error = a.error || b.error;
@@ -35,10 +41,14 @@ export function useData() {
     }
     setJobs(sortJobs(a.data.map(fromRow)));
     try {
-      const m = await sb.from("materials").select("*");
       if (!m.error && m.data) {
         const mp = {};
         m.data.forEach((x) => (mp[x.name] = Number(x.price) || 0));
+        // First run: put the standard materials into the table once, so the list can be edited on the Materiallar page.
+        if (m.data.length === 0) {
+          DEFAULT_MATERIALS.forEach((n) => (mp[n] = 0));
+          sb.from("materials").upsert(DEFAULT_MATERIALS.map((name) => ({ name, price: 0 }))).then(() => {});
+        }
         setMaterialPrices(mp);
         localStorage.setItem("ish-kuzatuv-mat", JSON.stringify(mp));
       }
@@ -149,8 +159,46 @@ export function useData() {
       } catch (e) {}
       return n;
     });
-    const { error } = await sb.from("materials").upsert({ name, price });
-    if (error) console.warn("materials jadvali yo'q — supabase-yangilash-area.sql ni ishga tushiring", error.message);
+    return run(sb.from("materials").upsert({ name, price }));
+  };
+
+  const storeMats = (fn) =>
+    setMaterialPrices((m) => {
+      const n = fn(m);
+      try {
+        localStorage.setItem("ish-kuzatuv-mat", JSON.stringify(n));
+      } catch (e) {}
+      return n;
+    });
+  const findMat = (m, name) => Object.keys(m).find((k) => k.toLowerCase() === name.toLowerCase());
+
+  // Adds a material name to the list (keeps the price if it is already there).
+  const addMaterial = async (name, price = 0) => {
+    name = (name || "").trim();
+    if (!name || findMat(materialPrices, name)) return;
+    storeMats((m) => ({ ...m, [name]: Number(price) || 0 }));
+    return run(sb.from("materials").upsert({ name, price: Number(price) || 0 }));
+  };
+  const removeMaterial = async (name) => {
+    storeMats((m) => {
+      const n = { ...m };
+      delete n[name];
+      return n;
+    });
+    return run(sb.from("materials").delete().eq("name", name));
+  };
+  // Jobs keep the material text they were saved with; only the list entry is renamed.
+  const renameMaterial = async (from, to) => {
+    to = (to || "").trim();
+    if (!to || to === from) return;
+    const price = materialPrices[from] || 0;
+    storeMats((m) => {
+      const n = { ...m, [to]: price };
+      delete n[from];
+      return n;
+    });
+    await run(sb.from("materials").upsert({ name: to, price }));
+    return run(sb.from("materials").delete().eq("name", from));
   };
 
   const savePhone = (name, phone) => {
@@ -201,5 +249,9 @@ export function useData() {
     await fetchAll();
   };
 
-  return { jobs, customers, materialPrices, saveMaterialPrice, status, saveJob, removeJob, removeMany, savePhone, reorder, restore, wipe };
+  const materialNames = Object.keys(materialPrices).length
+    ? Object.keys(materialPrices).sort((a, b) => a.localeCompare(b))
+    : DEFAULT_MATERIALS;
+
+  return { jobs, customers, materialPrices, materialNames, saveMaterialPrice, addMaterial, removeMaterial, renameMaterial, status, saveJob, removeJob, removeMany, savePhone, reorder, restore, wipe };
 }

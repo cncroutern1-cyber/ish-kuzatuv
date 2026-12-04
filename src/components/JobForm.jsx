@@ -6,7 +6,6 @@ import { useT } from "../i18n.jsx";
 import { downloadJobPdf } from "../pdf.js";
 import { sb } from "../supabase.js";
 
-const MATERIALS = ["LDSP", "MDF", "Massiv", "Fanera"];
 
 // Earlier job names for the "Ish nomi" suggestions, newest first.
 export const jobTitles = (jobs) =>
@@ -15,7 +14,7 @@ export const jobTitles = (jobs) =>
     .map((j) => (j.title || "").trim())
     .filter(Boolean);
 
-export default function JobForm({ job, isAdmin, username, customers, titles = [], materialPrices = {}, onSaveMaterialPrice, onSave, onDelete, onClose, readOnly = false }) {
+export default function JobForm({ job, isAdmin, username, customers, titles = [], materialPrices = {}, materialNames = [], onSaveMaterialPrice, onAddMaterial, onSave, onDelete, onClose, readOnly = false }) {
   const t = useT();
   // Older jobs may have only a typed-in price: they open in "manual" mode so the price is never lost.
   const legacy = !!job && (job.price || 0) > 0 && !(job.rate > 0);
@@ -72,6 +71,9 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
   const mode = f.priceMode;
   const service = mode === "m2" ? Math.round(areaN * rateN) : mode === "list" ? Math.round(listsN * rateN) : parseFloat(f.price) || 0;
   const hasMat = f.material.trim() !== "";
+  // A material typed in that is not on the list yet can be saved for next time.
+  const newMat = hasMat && !materialNames.some((m) => m.toLowerCase() === f.material.trim().toLowerCase());
+  const [matAdded, setMatAdded] = useState("");
   const matKey = Object.keys(materialPrices).find((k) => k.toLowerCase() === f.material.trim().toLowerCase());
   const listRate = matKey ? materialPrices[matKey] : 0;
   const matRateN = parseFloat(f.matRate) || 0;
@@ -194,10 +196,26 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
           <label htmlFor="fMat">{t("Material turi")}</label>
           <input id="fMat" type="text" list="matList" value={f.material} onChange={set("material")} placeholder={t("Tanlang yoki o'zingiz yozing")} autoComplete="off" />
           <datalist id="matList">
-            {MATERIALS.map((m) => (
+            {materialNames.map((m) => (
               <option key={m} value={m} />
             ))}
           </datalist>
+          {newMat && onAddMaterial && !readOnly && (
+            <button
+              type="button"
+              className="linkbtn matsave"
+              title={t("«{0}» ni materiallar ro'yxatiga saqlash", f.material.trim())}
+              onClick={() => {
+                onAddMaterial(f.material.trim());
+                setMatAdded(f.material.trim());
+              }}
+            >
+              + {t("Ro'yxatga saqlash")}
+            </button>
+          )}
+          {matAdded && matAdded.toLowerCase() === f.material.trim().toLowerCase() && !newMat && (
+            <div className="hint ok">✓ {t("Ro'yxatga saqlandi")}</div>
+          )}
         </div>
         <div className="f">
           <label htmlFor="fThick">{t("Qalinligi (mm)")}</label>
