@@ -188,6 +188,38 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
         </div>
       </div>
 
+      <h4 className="fsec">{t("Material")}</h4>
+      <div className="two">
+        <div className="f">
+          <label htmlFor="fMat">{t("Material turi")}</label>
+          <input id="fMat" type="text" list="matList" value={f.material} onChange={set("material")} placeholder={t("Tanlang yoki o'zingiz yozing")} autoComplete="off" />
+          <datalist id="matList">
+            {MATERIALS.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+        </div>
+        <div className="f">
+          <label htmlFor="fThick">{t("Qalinligi (mm)")}</label>
+          <input id="fThick" type="number" min="0" value={f.thick} onChange={set("thick")} placeholder="18" />
+        </div>
+      </div>
+      {hasMat && (
+        <div className="f">
+          <label htmlFor="fColor">{t("Rangi")}</label>
+          <div className="swatches">
+            {COLORS.map(([n, hex]) => (
+              <button type="button" key={n} className={"sw" + (f.color === n ? " on" : "")} onClick={() => setF((s) => ({ ...s, color: s.color === n ? "" : n }))} title={t(n)} aria-label={t(n)} aria-pressed={f.color === n}>
+                <i style={{ background: hex }} />
+                {t(n)}
+              </button>
+            ))}
+          </div>
+          <input id="fColor" type="text" value={f.color} onChange={set("color")} placeholder={t("Yoki rangni o'zingiz yozing")} />
+        </div>
+      )}
+
+
       <h4 className="fsec">{t("Detallar")}</h4>
       <div className="two">
         <div className="f">
@@ -232,37 +264,6 @@ export default function JobForm({ job, isAdmin, username, customers, titles = []
           </div>
         )}
       </div>
-
-      <h4 className="fsec">{t("Material")}</h4>
-      <div className="two">
-        <div className="f">
-          <label htmlFor="fMat">{t("Material turi")}</label>
-          <input id="fMat" type="text" list="matList" value={f.material} onChange={set("material")} placeholder={t("Tanlang yoki o'zingiz yozing")} autoComplete="off" />
-          <datalist id="matList">
-            {MATERIALS.map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
-        </div>
-        <div className="f">
-          <label htmlFor="fThick">{t("Qalinligi (mm)")}</label>
-          <input id="fThick" type="number" min="0" value={f.thick} onChange={set("thick")} placeholder="18" />
-        </div>
-      </div>
-      {hasMat && (
-        <div className="f">
-          <label htmlFor="fColor">{t("Rangi")}</label>
-          <div className="swatches">
-            {COLORS.map(([n, hex]) => (
-              <button type="button" key={n} className={"sw" + (f.color === n ? " on" : "")} onClick={() => setF((s) => ({ ...s, color: s.color === n ? "" : n }))} title={t(n)} aria-label={t(n)} aria-pressed={f.color === n}>
-                <i style={{ background: hex }} />
-                {t(n)}
-              </button>
-            ))}
-          </div>
-          <input id="fColor" type="text" value={f.color} onChange={set("color")} placeholder={t("Yoki rangni o'zingiz yozing")} />
-        </div>
-      )}
 
       {isAdmin && (
         <>
