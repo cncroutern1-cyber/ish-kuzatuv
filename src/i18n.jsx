@@ -49,6 +49,8 @@ const D = {
   "Material nomini yozing.": ["Введите название материала.", "Enter a material name."],
   "Bu material ro'yxatda bor.": ["Этот материал уже есть в списке.", "This material is already on the list."],
   "{0} ta ishda": ["В {0} работах", "In {0} jobs"],
+  "{0} tasi tugatilgan": ["из них завершено: {0}", "{0} finished"],
+  "Qaysi ishlar ekanini ko'rish": ["Показать, какие это работы", "Show which jobs"],
   "Ishlatilmagan": ["Не используется", "Not used"],
   "Saqlandi": ["Сохранено", "Saved"],
   "Narx yo'q": ["Нет цены", "No price"],

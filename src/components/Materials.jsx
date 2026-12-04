@@ -2,6 +2,7 @@ import { useState } from "react";
 import Page from "./Page.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import { useT } from "../i18n.jsx";
+import { STAGE_NAMES } from "../utils.js";
 
 // Admin page: the material list used in the job form, with a price per m² for each.
 export default function Materials({ data }) {
@@ -15,7 +16,9 @@ export default function Materials({ data }) {
   const [flash, setFlash] = useState("");
 
   const has = (n) => materialNames.some((m) => m.toLowerCase() === n.trim().toLowerCase());
-  const uses = (n) => jobs.filter((j) => (j.material || "").trim().toLowerCase() === n.toLowerCase()).length;
+  // Jobs whose "Material turi" is exactly this material (finished ones included).
+  const usedIn = (n) => jobs.filter((j) => (j.material || "").trim().toLowerCase() === n.toLowerCase());
+  const [openUse, setOpenUse] = useState(""); // material whose job list is shown
   const done = (n) => {
     setFlash(n);
     setTimeout(() => setFlash((f) => (f === n ? "" : f)), 1800);
@@ -76,7 +79,9 @@ export default function Materials({ data }) {
           const typed = prices[n];
           const cur = materialPrices[n] || 0;
           const changed = typed !== undefined && (parseFloat(typed) || 0) !== cur;
-          const u = uses(n);
+          const used = usedIn(n);
+          const u = used.length;
+          const active = used.filter((j) => j.stage < 4).length;
           return (
             <div className="urow mrow" key={n}>
               {ren && ren.from === n ? (
@@ -102,7 +107,20 @@ export default function Materials({ data }) {
               ) : (
                 <div className="mname">
                   <b>{n}</b>
-                  <span className="chip">{u ? t("{0} ta ishda", u) : t("Ishlatilmagan")}</span>
+                  {u ? (
+                    <button
+                      type="button"
+                      className={"chip usechip" + (openUse === n ? " on" : "")}
+                      aria-expanded={openUse === n}
+                      onClick={() => setOpenUse(openUse === n ? "" : n)}
+                      title={t("Qaysi ishlar ekanini ko'rish")}
+                    >
+                      {t("{0} ta ishda", u)}
+                      {active < u && " · " + t("{0} tasi tugatilgan", u - active)} ▾
+                    </button>
+                  ) : (
+                    <span className="chip">{t("Ishlatilmagan")}</span>
+                  )}
                   {flash === n && <span className="chip grn">✓ {t("Saqlandi")}</span>}
                 </div>
               )}
@@ -124,6 +142,17 @@ export default function Materials({ data }) {
                   </button>
                 )}
               </div>
+              {openUse === n && (
+                <ul className="usedlist">
+                  {used.map((j) => (
+                    <li key={j.id}>
+                      <b>{j.title || t("Nomsiz")}</b>
+                      {j.customer && <span> — {j.customer}</span>}
+                      <span className={"chip" + (j.stage >= 4 ? " grn" : "")}>{t(STAGE_NAMES[j.stage] || "")}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="uact">
                 <button className="btn small" onClick={() => setRen({ from: n, to: n })}>
                   {t("Nomini o'zgartirish")}
