@@ -139,6 +139,18 @@ export function useData() {
     return run(upsertJobs(toRow(j)));
   };
 
+  // A move (next/back/finish/restore/up/down) writes only these three columns, so a worker's move
+  // can never change anything else about the job. The database enforces the same rule.
+  const moveJob = (j, patch) => {
+    const n = { ...j, ...patch };
+    setJobs((list) => sortJobs(list.map((x) => (x.id === n.id ? n : x))));
+    const row = {};
+    if ("stage" in patch) row.stage = n.stage;
+    if ("done" in patch) row.done = n.done || "";
+    if ("pos" in patch) row.pos = n.pos;
+    return run(sb.from("jobs").update(row).eq("id", n.id));
+  };
+
   const removeJob = (id) => {
     setJobs((list) => list.filter((x) => x.id !== id));
     return run(sb.from("jobs").delete().eq("id", id));
@@ -218,7 +230,8 @@ export function useData() {
     const a = { ...j, pos: po };
     const b = { ...o, pos: pj };
     setJobs((list) => sortJobs(list.map((x) => (x.id === a.id ? a : x.id === b.id ? b : x))));
-    run(upsertJobs([toRow(a), toRow(b)]));
+    run(sb.from("jobs").update({ pos: a.pos }).eq("id", a.id));
+    run(sb.from("jobs").update({ pos: b.pos }).eq("id", b.id));
   };
 
   const restore = async (d) => {
@@ -253,5 +266,5 @@ export function useData() {
     ? Object.keys(materialPrices).sort((a, b) => a.localeCompare(b))
     : DEFAULT_MATERIALS;
 
-  return { jobs, customers, materialPrices, materialNames, saveMaterialPrice, addMaterial, removeMaterial, renameMaterial, status, saveJob, removeJob, removeMany, savePhone, reorder, restore, wipe };
+  return { jobs, customers, moveJob, materialPrices, materialNames, saveMaterialPrice, addMaterial, removeMaterial, renameMaterial, status, saveJob, removeJob, removeMany, savePhone, reorder, restore, wipe };
 }

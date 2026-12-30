@@ -92,17 +92,7 @@ export default function Card({ j, idx, count, sortByDue, isAdmin, act, compact, 
           {moneyChip}
         </div>
       )}
-      {locked && <div className="meta lockmsg">🔒 {t("Faqat {0} o'zgartira oladi", j.createdBy || "admin")}</div>}
-      {!locked && j.createdBy && !small && <div className="meta ownmsg">{j.createdBy}</div>}
-      {locked ? (
-        j.stage === 3 && (
-          <div className="acts">
-            <button className="ic" title={t("Telegram orqali xabar")} aria-label={t("Telegram xabar")} onClick={() => act(j, "tg")}>
-              <Icon name="send" size={14} /> {t("Xabar")}
-            </button>
-          </div>
-        )
-      ) : (
+      {j.createdBy && !small && <div className="meta ownmsg">{j.createdBy}</div>}
       <div className="acts">
         <button className="ic" disabled={j.stage === 0} aria-label={t("Orqaga")} title={t("Orqaga")} onClick={() => act(j, "back")}>
           <Icon name="left" />
@@ -125,9 +115,15 @@ export default function Card({ j, idx, count, sortByDue, isAdmin, act, compact, 
             <Icon name="send" size={14} /> {t("Xabar")}
           </button>
         )}
-        <button className="ic" aria-label={t("Tahrirlash")} title={t("Tahrirlash")} onClick={() => act(j, "edit")}>
-          <Icon name="edit" />
-        </button>
+        {locked ? (
+          <button className="ic" aria-label={t("Ko'rish")} title={t("Tafsilotlarni ko'rish (faqat admin tahrirlaydi)")} onClick={() => act(j, "edit")}>
+            👁
+          </button>
+        ) : (
+          <button className="ic" aria-label={t("Tahrirlash")} title={t("Tahrirlash")} onClick={() => act(j, "edit")}>
+            <Icon name="edit" />
+          </button>
+        )}
         {isAdmin && (
           <button className="ic del" aria-label={t("Ishni o'chirish")} title={t("Ishni o'chirish")} onClick={() => act(j, "del")}>
             <Icon name="trash" />
@@ -148,7 +144,6 @@ export default function Card({ j, idx, count, sortByDue, isAdmin, act, compact, 
           </button>
         )}
       </div>
-      )}
     </div>
   );
 }

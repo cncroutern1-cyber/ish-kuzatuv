@@ -9,7 +9,7 @@ import { useT } from "../i18n.jsx";
 // Finished jobs: ticked off in the "Tayyor" column. Can be restored, edited or (admin) deleted.
 export default function Archive({ data, isAdmin, username }) {
   const t = useT();
-  const { jobs, customers, saveJob, removeJob, savePhone } = data;
+  const { jobs, customers, saveJob, removeJob, savePhone, moveJob } = data;
   const [q, setQ] = useState("");
   const [cust, setCust] = useState("");
   const [form, setForm] = useState(null);
@@ -58,7 +58,7 @@ export default function Archive({ data, isAdmin, username }) {
   const avg = days.length ? Math.round((days.reduce((a, b) => a + b, 0) / days.length) * 10) / 10 : null;
 
   function restore(j) {
-    saveJob({ ...j, stage: 3, pos: Date.now() });
+    moveJob(j, { stage: 3, pos: Date.now() });
   }
 
   function ask(j) {
@@ -128,7 +128,6 @@ export default function Archive({ data, isAdmin, username }) {
                   </div>
                 </div>
                 {isAdmin && debt > 0 && <span className="chip red">{t("Qarz: {0}", fmt(debt))}</span>}
-                {!canEdit(j, isAdmin, username) && <span title={t("Faqat {0} o'zgartira oladi", j.createdBy || "admin")}>🔒</span>}
                 <button className="ic" aria-label={t("Kattalashtirish")} title={t("Kattalashtirish")} onClick={() => setOwn({ ...own, [j.id]: false })}>
                   +
                 </button>
@@ -166,30 +165,26 @@ export default function Archive({ data, isAdmin, username }) {
                   {debt > 0 ? <span className="chip red">Qarz: {fmt(debt)}</span> : <span className="chip grn">{t("To'langan")}</span>}
                 </div>
               )}
-              {!canEdit(j, isAdmin, username) ? (
-                <div className="acts">
-                  <span className="meta lockmsg">🔒 {t("Faqat {0} o'zgartira oladi", j.createdBy || "admin")}</span>
-                  <span className="sep" />
-                  <button className="ic" onClick={() => setForm({ job: j, readOnly: true })} title={t("Tafsilotlarni ko'rish")}>
-                    👁 {t("Ko'rish")}
-                  </button>
-                </div>
-              ) : (
               <div className="acts">
                 <button className="ic" onClick={() => restore(j)} title={t("Tayyor ustuniga qaytarish")}>
                   <Icon name="left" /> {t("Qaytarish")}
                 </button>
                 <span className="sep" />
-                <button className="ic" aria-label={t("Tahrirlash")} title={t("Tahrirlash")} onClick={() => setForm({ job: j, readOnly: false })}>
-                  <Icon name="edit" />
-                </button>
+                {isAdmin ? (
+                  <button className="ic" aria-label={t("Tahrirlash")} title={t("Tahrirlash")} onClick={() => setForm({ job: j, readOnly: false })}>
+                    <Icon name="edit" />
+                  </button>
+                ) : (
+                  <button className="ic" onClick={() => setForm({ job: j, readOnly: true })} title={t("Tafsilotlarni ko'rish (faqat admin tahrirlaydi)")}>
+                    👁 {t("Ko'rish")}
+                  </button>
+                )}
                 {isAdmin && (
                   <button className="ic del" aria-label={t("Ishni o'chirish")} title={t("Ishni o'chirish")} onClick={() => ask(j)}>
                     <Icon name="trash" />
                   </button>
                 )}
               </div>
-              )}
             </div>
           );
         })}

@@ -74,6 +74,7 @@ const D = {
   "yoki Ctrl+V bilan rasm qo'ying": ["или вставьте картинку через Ctrl+V", "or paste a picture with Ctrl+V"],
   "Nusxa olish": ["Копировать", "Copy"],
   "Shu ma'lumotlar bilan yangi ish ochish": ["Открыть новую работу с этими данными", "Start a new job with these details"],
+  "Tafsilotlarni ko'rish (faqat admin tahrirlaydi)": ["Посмотреть детали (редактирует только админ)", "View details (only the admin edits)"],
   "Kim kirmoqda?": ["Кто входит?", "Who's signing in?"],
   "{0} uchun parol": ["Пароль для {0}", "Password for {0}"],
   "Caps Lock yoqilgan": ["Включён Caps Lock", "Caps Lock is on"],

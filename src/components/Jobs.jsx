@@ -8,7 +8,7 @@ import { useT } from "../i18n.jsx";
 // The main page: search, sort, "+ Yangi ish" and the four-column board.
 export default function Jobs({ data, isAdmin, username }) {
   const t = useT();
-  const { jobs, customers, materialPrices, saveMaterialPrice, saveJob, removeJob, removeMany, savePhone, reorder } = data;
+  const { jobs, customers, materialPrices, saveMaterialPrice, saveJob, removeJob, removeMany, savePhone, reorder, moveJob } = data;
   const [q, setQ] = useState("");
   const [form, setForm] = useState(null); // { job } (job is null for a new one)
   const [confirm, setConfirm] = useState(null);
@@ -36,18 +36,18 @@ export default function Jobs({ data, isAdmin, username }) {
   const query = q.trim().toLowerCase();
 
   function act(j, a) {
-    if (["next", "back", "finish", "up", "down", "edit", "del"].includes(a) && !canEdit(j, isAdmin, username)) return;
+    if (a === "del" && !canEdit(j, isAdmin, username)) return;
     if (a === "next" && j.stage < 3) {
       const s = j.stage + 1;
-      saveJob({ ...j, stage: s, done: s === 3 ? todayStr() : "", pos: Date.now() });
+      moveJob(j, { stage: s, done: s === 3 ? todayStr() : "", pos: Date.now() });
     } else if (a === "back" && j.stage > 0) {
       const s = j.stage - 1;
-      saveJob({ ...j, stage: s, done: "", pos: Date.now() });
+      moveJob(j, { stage: s, done: "", pos: Date.now() });
     } else if (a === "finish") {
-      saveJob({ ...j, stage: 4, done: j.done || todayStr(), pos: Date.now() });
+      moveJob(j, { stage: 4, done: j.done || todayStr(), pos: Date.now() });
     } else if (a === "up") reorder(j, -1);
     else if (a === "down") reorder(j, 1);
-    else if (a === "edit") setForm({ job: j });
+    else if (a === "edit") setForm({ job: j, readOnly: !canEdit(j, isAdmin, username) });
     else if (a === "img") setBigImg(j.img);
     else if (a === "del") onDelete(j);
     else if (a === "tg") {
@@ -145,6 +145,7 @@ export default function Jobs({ data, isAdmin, username }) {
         <JobForm
           key={form.job ? form.job.id : form.copy ? "copy-" + form.copy.id : "new"}
           job={form.job}
+          readOnly={form.readOnly}
           copyFrom={form.copy}
           jobs={jobs}
           onCopy={(j) => setForm({ job: null, copy: j })}
